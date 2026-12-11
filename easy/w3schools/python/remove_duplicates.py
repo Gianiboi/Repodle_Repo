@@ -1,5 +1,3 @@
-# Topic: https://www.w3schools.com/python/python_howto_remove_duplicates.asp
-
 
 def remove_duplicates(items):
     """Return items without duplicates, keeping the first occurrence order."""

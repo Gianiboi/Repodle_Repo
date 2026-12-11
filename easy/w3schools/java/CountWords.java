@@ -1,4 +1,3 @@
-// Topic: https://www.w3schools.com/java/java_howto_count_words.asp
 public class CountWords {
     static int countWords(String text) {
         String trimmed = text.trim();
