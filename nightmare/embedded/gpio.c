@@ -1,0 +1,179 @@
+/*
+Configure and use GPIO port B as output and GPIO port A is input.
+*/
+#include <stdint.h>
+#include <reg_stm32f4xx.h>
+#include <string.h>
+#include "reg_ctboard.h"
+
+/* user macros */
+/* Re-definition guard */
+#define MASK_3_BITS  0x0007
+
+static void init_GPIOA(void);
+static void init_GPIOB(void);
+static void config_check_GPIOA(void);
+static void reset_GPIO(void);
+static void request_abort_startup(void);
+
+
+/* ----------------------------------------------------------------------------
+ * Main
+ * ------------------------------------------------------------------------- */
+
+int main(void)
+{
+    uint16_t data_gpio_in;              // use to read input values from gpio
+    uint8_t data_dip_switch;            // use to read values from dip switches
+		uint8_t state_gpio;
+
+    GPIOA_ENABLE();                     // peripheral clk enable
+    GPIOB_ENABLE();                     // peripheral clk enable
+		
+		//Reset the GPIOA and GPIOB to it's base value
+		reset_GPIO();
+		request_abort_startup();
+		
+		//Init functions
+		init_GPIOA();
+		config_check_GPIOA();
+		init_GPIOB();
+
+    while (1) {
+			CT_LED->BYTE.LED15_8 = CT_DIPSW->BYTE.S15_8 & 0x07;
+			GPIOB->ODR = CT_DIPSW->BYTE.S15_8 & 0x07;
+			CT_LED->BYTE.LED7_0 = GPIOB->ODR & 0x07;
+			
+			uint32_t input = GPIOA->IDR;
+			CT_LED->BYTE.LED23_16 = input & 0x07;
+    }
+}
+
+/* configure GPIOA pins
+* clear register bits: GPIOA->xxxx &= ~(clear_mask << bit_pos);
+* set register bits:   GPIOA->xxxx |=  (set_value << bit_pos);
+* On GPIOA only pins 11 down to 0 are available to the user. 
+* Pins 15 down to 12 are used for system functions of the discovery board, 
+* e.g. connection of the debugger.
+* These pins must not be reconfigured. 
+* OTHERWISE THE DEBUGGER CANNOT BE USED ANY MORE!!!
+*/
+static void init_GPIOA(void)
+{
+	GPIOA->MODER &= ~(0x03 << 0);
+	GPIOA->MODER |= 0x00 << 0 ;
+	GPIOA->MODER &= ~(0x03 << 2);
+	GPIOA->MODER |= 0x00 << 2;
+	GPIOA->MODER &= ~(0x03 << 4);
+	GPIOA->MODER |= 0x00 << 4 ;
+	
+	GPIOA->PUPDR &= ~(0x03 << 0);
+	GPIOA->PUPDR |= 0x02 << 0 ;
+	GPIOA->PUPDR &= ~(0x03 << 2);
+	GPIOA->PUPDR |= 0x01 << 2;
+	GPIOA->PUPDR &= ~(0x03 << 4);
+	GPIOA->PUPDR |= 0x00 << 4 ;
+}
+
+/* configure GPIOB pins
+* clear register bits: GPIOB->xxxx &= ~(clear_mask << bit_pos);
+* set register bits:   GPIOB->xxxx |=  (set_value << bit_pos);
+* On GPIOB only pins 11 down to 0 are available to the user. 
+* Pins 15 down to 12 are used for system functions of the discovery board, 
+* e.g. connection of the debugger.
+* These pins must not be reconfigured. 
+* OTHERWISE THE DEBUGGER CANNOT BE USED ANY MORE!!!
+*/
+static void init_GPIOB(void)
+{
+	GPIOB->MODER &= ~(0x03 << 0);
+	GPIOB->MODER |=  (0x01 << 0);
+	GPIOB->MODER &= ~(0x03 << 2);
+	GPIOB->MODER |=  (0x01 << 2);
+	GPIOB->MODER &= ~(0x03 << 4);
+	GPIOB->MODER |=  (0x01 << 4);
+
+	GPIOB->OTYPER &= ~(0x01 << 0);
+	GPIOB->OTYPER |=  (0x00 << 0);
+	GPIOB->OTYPER &= ~(0x01 << 1);
+	GPIOB->OTYPER |=  (0x01 << 1);
+	GPIOB->OTYPER &= ~(0x01 << 2);
+	GPIOB->OTYPER |=  (0x01 << 2);
+
+	GPIOB->PUPDR &= ~(0x03 << 0);
+	GPIOB->PUPDR |=  (0x00 << 0);
+	GPIOB->PUPDR &= ~(0x03 << 2);
+	GPIOB->PUPDR |=  (0x00 << 2);
+	GPIOB->PUPDR &= ~(0x03 << 4);
+	GPIOB->PUPDR |=  (0x01 << 4);
+
+	GPIOB->OSPEEDR &= ~(0x03 << 0);
+	GPIOB->OSPEEDR |=  (0x00 << 0);
+	GPIOB->OSPEEDR &= ~(0x03 << 2);
+	GPIOB->OSPEEDR |=  (0x01 << 2);
+	GPIOB->OSPEEDR &= ~(0x03 << 4);
+	GPIOB->OSPEEDR |=  (0x02 << 4);
+}
+
+/* checking config of GPIOA
+* If the GPIOA is configured as output instead of input,
+* the programm will show an error message on the lcd and goes
+* in an endless loop to prevent shortcircuits.
+*/
+static void config_check_GPIOA(void)
+{
+
+	if(GPIOA->MODER != 0xa8000000)
+	{
+    CT_LCD->BG.RED = 0xffff;
+    CT_LCD->BG.GREEN = 0x0000;
+    CT_LCD->BG.BLUE = 0x0000;
+		
+		strcpy((void*)CT_LCD->ASCII, "Config error!       Reconfig needed!");
+		
+		while(1);
+    
+	}
+}
+
+/* reset GPIOA & GPIOB
+*/
+static void reset_GPIO(void)
+{
+    /* Reset GPIOA specific values */
+    GPIOA->MODER = 0xa8000000;           // mode register
+    GPIOA->OSPEEDR = 0x00000000;         // output speed register
+    GPIOA->PUPDR = 0x64000000;           // pull resistor register
+    GPIOA->OTYPER = 0x00000000;          // type register (pp / f. gate)
+    GPIOA->AFRL = 0x00000000;
+    GPIOA->AFRH = 0x00000000;
+    GPIOA->ODR = 0x00000000;             // output data register
+    
+    /* Reset GPIOB specific values */
+    GPIOB->MODER = 0x00000280;           // mode register
+    GPIOB->OSPEEDR = 0x000000c0;         // output speed register
+    GPIOB->PUPDR = 0x00000100;           // pull resistor register
+    GPIOB->OTYPER = 0x00000000;          // type register (pp / f. gate)
+    GPIOB->AFRL = 0x00000000;
+    GPIOB->AFRH = 0x00000000;
+    GPIOB->ODR = 0x00000000;             // output data register	
+}
+
+
+/* reset of debug pins
+* After a reset it checks for a short while if T0-T3 is pressed.
+* If one is pressed it goes into a endless loop so it doesn't load
+* a wrong config and the MCU stays programmable. 
+*/
+static void request_abort_startup(void) 
+{
+  strcpy((void*)CT_LCD->ASCII, "Stop: any Tx button");
+  for (size_t i = 0; i < 1000000; ++i) {
+    if (CT_BUTTON & 0xF) {
+      while(1) {
+        strcpy((void*)CT_LCD->ASCII, "Stopped -> reload  ");
+      }
+    }
+  }
+  strcpy((void*)CT_LCD->ASCII, "                   ");
+}
