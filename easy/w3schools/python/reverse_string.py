@@ -1,5 +1,3 @@
-# Topic: https://www.w3schools.com/python/python_howto_reverse_string.asp
-
 
 def reverse_string(text):
     """Return text reversed using slice notation."""

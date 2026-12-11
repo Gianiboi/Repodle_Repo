@@ -1,4 +1,3 @@
-/* Topic: https://www.w3schools.com/c/c_operators.php (modulus) */
 #include <assert.h>
 #include <stdio.h>
 

@@ -1,4 +1,3 @@
-// Topic: https://www.w3schools.com/java/java_howto_reverse_string.asp
 public class ReverseString {
     static String reverse(String text) {
         String reversed = "";

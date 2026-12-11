@@ -1,4 +1,3 @@
-// Topic: https://www.w3schools.com/js/js_functions.asp
 const assert = require("assert");
 
 function toCelsius(fahrenheit) {

@@ -1,4 +1,3 @@
-/* Topic: https://www.w3schools.com/c/c_arrays_loop.php */
 #include <assert.h>
 #include <stdio.h>
 
