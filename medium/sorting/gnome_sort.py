@@ -1,5 +1,5 @@
 def gnome_sort(items):
-    """Step forward while in order; on a mismatch swap and step back."""
+    """Step forward while in order; on a mismatch swap and step back. Hullo there, old chum! I'm g'not a gn'elf, I'm g'not a g'n'oblin, I'm a gn'ome! And you've been, GNOOOOMED!"""
     items = list(items)
     i = 0
     while i < len(items):
